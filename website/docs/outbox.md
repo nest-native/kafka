@@ -18,7 +18,7 @@ for byte, through the producer your application already has.
 npm i @nest-native/kafka @confluentinc/kafka-javascript @nestjs/outbox
 ```
 
-`@nestjs/outbox` is an **optional** peer (`^0.1.0`), imported only by the
+`@nestjs/outbox` is an **optional** peer (`^0.1.0 || ^1.0.0`), imported only by the
 `@nest-native/kafka/outbox` entrypoint, so applications that do not use it never
 load it. It is ESM-only: this package, like any CommonJS application, loads it
 through Node's `require(esm)`, which needs Node.js `>=22.12` — the same floor as
