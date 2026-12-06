@@ -17,6 +17,16 @@ package release is useful for users.
   `outbox-latest-major` CI job installs `@nestjs/outbox@^1.0.0`, proves every
   workspace resolves a 1.x, and runs the typecheck, the unit suite, the build
   and sample 08 against it; the default jobs stay on 0.1.x.
+- **CI: the real-broker job fails when a gated spec skips.** The integration
+  suite skips itself without `KAFKA_BROKERS` (its restart cases without
+  `KAFKA_RESTART_CONTAINER`) and the librdkafka drift guard without the
+  optional Confluent client, and the `integration` job passed even when they
+  all skipped. It now runs both through `scripts/run-integration-strict.mjs`
+  (`npm run test:integration:strict`, `npm run test:peer-drift:strict`), which
+  fails on any skipped or todo test or suite and on an empty run, and names
+  what did not run; `test:full` uses it too. `npm test`,
+  `npm run test:integration` and `npm run test:peer-drift` still skip without
+  a broker or the client. No package change.
 
 ## 0.7.0
 

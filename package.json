@@ -16,6 +16,7 @@
     "test:cov": "c8 --all --include \"packages/kafka/**/*.ts\" --exclude \"packages/kafka/test/**\" --exclude \"packages/kafka/interfaces.ts\" --exclude \"packages/kafka/index.ts\" --exclude \"packages/kafka/testing/index.ts\" --exclude \"packages/kafka/outbox/index.ts\" --exclude \"**/*.d.ts\" --exclude \"**/dist/**\" --reporter text --reporter text-summary --reporter json-summary --reporter lcov --check-coverage --branches 100 --functions 100 --lines 100 --statements 100 npm run test:report",
     "test:watch": "TS_NODE_PROJECT=tsconfig.spec.json node --watch --require ts-node/register --require reflect-metadata --test packages/kafka/test/*.spec.ts",
     "test:integration": "TS_NODE_PROJECT=tsconfig.spec.json node --require ts-node/register --require reflect-metadata --test packages/kafka/test/kafka.integration.spec.ts",
+    "test:integration:strict": "node scripts/run-integration-strict.mjs packages/kafka/test/kafka.integration.spec.ts",
     "complexity:check": "biome lint packages/kafka",
     "complexity:report": "node scripts/collect-cognitive-complexity.mjs",
     "release:check:readme-links": "node scripts/check-readme-links.mjs",
@@ -35,14 +36,15 @@
     "ci": "npm run typecheck && npm run test:cov && npm run complexity:check && npm run complexity:report && npm run release:check && npm run ci:docs && npm run security:audit && npm run ci:sample",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down -v",
-    "test:full": "npm run test && KAFKA_BROKERS=localhost:19094 KAFKA_RESTART_CONTAINER=nest-kafka-broker npm run test:integration",
+    "test:full": "npm run test && KAFKA_BROKERS=localhost:19094 KAFKA_RESTART_CONTAINER=nest-kafka-broker npm run test:integration:strict",
     "test:mutation": "stryker run",
     "test:mutation:full": "stryker run --force",
     "test:mutant": "TS_NODE_PROJECT=tsconfig.spec.json node --require ts-node/register --require reflect-metadata --test --test-force-exit packages/kafka/test/*.spec.ts",
     "test:integration:mutant": "TS_NODE_PROJECT=tsconfig.spec.json node --require ts-node/register --require reflect-metadata --test --test-force-exit packages/kafka/test/kafka.integration.spec.ts",
     "test:mutant:full": "npm run test:mutant && KAFKA_BROKERS=localhost:19094 KAFKA_RESTART_CONTAINER=nest-kafka-broker npm run test:integration:mutant",
     "security:audit:docs:soft": "npm run security:audit:docs || node -e \"console.log('\\\\n[non-blocking] Docs-site advisories reported above. They live in the website/ tree, which is never published to consumers, so per the guidelines they do not gate releases \u2014 and Dependabot alerts do not reliably report them: fix them when a fix exists.')\"",
-    "test:peer-drift": "TS_NODE_PROJECT=tsconfig.spec.json node --require ts-node/register --require reflect-metadata --test packages/kafka/test/rdkafka-property-drift.spec.ts"
+    "test:peer-drift": "TS_NODE_PROJECT=tsconfig.spec.json node --require ts-node/register --require reflect-metadata --test packages/kafka/test/rdkafka-property-drift.spec.ts",
+    "test:peer-drift:strict": "node scripts/run-integration-strict.mjs packages/kafka/test/rdkafka-property-drift.spec.ts"
   },
   "engines": {
     "node": ">=22"

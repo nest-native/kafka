@@ -27,6 +27,9 @@ exercise the whole transport without it. The real-broker integration suite
 runs in its own CI job against a single-node KRaft Kafka, on both a 3.x and a 4.x broker; it is skipped locally
 unless `KAFKA_BROKERS` is set, so it never affects the 100% coverage gate. Run it
 explicitly with `npm run test:integration` (which is separate from `npm run ci`).
+CI runs it with `npm run test:integration:strict` instead, which fails if any test
+or suite skipped: a job that provides the broker must set `KAFKA_BROKERS` and
+`KAFKA_RESTART_CONTAINER` and install the Confluent client.
 
 ## Sample Work Must Stay Separate From Library Fixes
 

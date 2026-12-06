@@ -462,19 +462,24 @@ jobs:
           docker logs kafka || true
           exit 1
 
-      - name: Check the librdkafka property list against the installed client
+      - name: Check the librdkafka property list against the installed client (fails on any skip)
         # This job is the only one that installs the optional Confluent peer, so
         # it is the only place the drift guard can actually run — everywhere else
-        # it skips, which would make it a gate in name only.
-        run: npm run test:peer-drift
+        # it skips, which would make it a gate in name only. The strict runner
+        # fails if it skipped here too (the client failed to install or load).
+        run: npm run test:peer-drift:strict
 
-      - name: Run the real-broker integration suite
+      - name: Run the real-broker integration suite (fails on any skip)
         env:
           KAFKA_BROKERS: localhost:9092
           # Lets the suite restart this container to prove the client recovers
           # from a broker outage without the application restarting.
           KAFKA_RESTART_CONTAINER: kafka
-        run: npm run test:integration
+        # The suite skips without KAFKA_BROKERS (and its restart cases without
+        # KAFKA_RESTART_CONTAINER) so forks and laptops stay green; the strict
+        # runner fails if any test or suite did not run, so a variable that
+        # never reaches the process cannot pass as green.
+        run: npm run test:integration:strict
 
       - name: Dump broker logs on failure
         if: failure()

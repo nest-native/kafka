@@ -70,7 +70,7 @@ import { KafkaOutboxTransport } from '../outbox';
  * stays a no-op here and the 100% coverage gate is unaffected. CI's dedicated
  * `integration` job stands up a single-node KRaft Kafka, sets
  * `KAFKA_BROKERS=localhost:9092`, and runs only this file through
- * `npm run test:integration`.
+ * `npm run test:integration:strict`, which fails if anything here skipped.
  *
  * The file proves the genuinely broker-dependent behaviour the in-memory broker
  * cannot, in two suites. The first covers the transport: a real produce ->
