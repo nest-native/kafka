@@ -549,11 +549,16 @@ proves nothing; and `release:check:pack` requires the tarball to hold every
 file the manifest's `main`, `types` and `exports` name, so an entrypoint cannot
 ship without its files. The peer's range starts at the oldest release whose
 contract the integration implements unchanged (`^0.1.0`: the
-`OutboxTransport` declaration is identical from 0.1.0 to 0.1.4), its latest
-release is a root devDependency so the suites run against it, and it sits in
-the `nest-kafka-peer` Dependabot group with the other peers. On 0.x a minor is
-breaking, so the peer's next minor is adopted the way a peer major is (§1), by
-widening the range. It is ESM-only, so the entrypoint needs `require(esm)` and
+`OutboxTransport` declaration is identical from 0.1.0 to 0.1.4, and 1.0.0's
+type declarations are identical to 0.1.4's), and it sits in the
+`nest-kafka-peer` Dependabot group with the other peers. A new major (or, on
+0.x, a new minor, which is breaking there) is adopted the way any peer major is
+(§1): 1.0.0 (2026-12-04) widened the range to `^0.1.0 || ^1.0.0`, the root
+devDependency and sample 08 stay on the latest 0.1.x so the default suites test
+that end, and the `outbox-latest-major` CI job installs `^1.0.0` on top of the
+lockfile, proves the resolution with `check-nestjs-resolution.mjs
+"@nestjs/outbox@^1.0.0"`, and runs the typecheck, the unit suite, the build and
+sample 08. It is ESM-only, so the entrypoint needs `require(esm)` and
 Node.js `>=22.12`, the NestJS 12 floor; `engines` stays `>=22`.
 
 ## Local Full-Mode Verification (optional infra + mutation testing)

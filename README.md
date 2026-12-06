@@ -80,7 +80,7 @@ This package's headline differentiators:
 | Node.js | `>=22` (`>=22.12` with NestJS 12 — see the note below the table) |
 | NestJS | `^11.0.0 \|\| ^12.0.0` |
 | `@confluentinc/kafka-javascript` | `^1.9` (pin major; tracks librdkafka) |
-| `@nestjs/outbox` | `^0.1.0`, optional, for `@nest-native/kafka/outbox` |
+| `@nestjs/outbox` | `^0.1.0 \|\| ^1.0.0`, optional, for `@nest-native/kafka/outbox` |
 | Validation | class-validator and Zod, both app-owned |
 
 NestJS 11 runs on any Node.js `>=22`. NestJS 12 is ESM-only, and this package

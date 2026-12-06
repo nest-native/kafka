@@ -8,6 +8,16 @@ package release is useful for users.
 
 ## Unreleased
 
+- **`@nestjs/outbox` 1.x and `class-validator` 0.15.x are accepted peers.** The
+  optional peer ranges widen to `@nestjs/outbox` `^0.1.0 || ^1.0.0` and
+  `class-validator` `^0.14.0 || ^0.15.0`, so installing the package next to
+  `@nestjs/outbox` 1.0.0 or `class-validator` 0.15 no longer fails with
+  `ERESOLVE`. Nothing else changes: `@nestjs/outbox` 1.0.0 ships the same type
+  declarations as 0.1.4, and the package never imports `class-validator`. A new
+  `outbox-latest-major` CI job installs `@nestjs/outbox@^1.0.0`, proves every
+  workspace resolves a 1.x, and runs the typecheck, the unit suite, the build
+  and sample 08 against it; the default jobs stay on 0.1.x.
+
 ## 0.7.0
 
 - **Outbox transport.** A new entrypoint, `@nest-native/kafka/outbox`, exports

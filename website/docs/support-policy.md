@@ -10,7 +10,7 @@ the package's published peer ranges.
 | Node.js | `>=22` (`>=22.12` with NestJS 12 — see the note below the table) |
 | NestJS | `^11.0.0 \|\| ^12.0.0` |
 | `@confluentinc/kafka-javascript` | `^1.9` (pin the major; it tracks librdkafka) |
-| `@nestjs/outbox` | `^0.1.0`, for `@nest-native/kafka/outbox` only |
+| `@nestjs/outbox` | `^0.1.0 \|\| ^1.0.0`, for `@nest-native/kafka/outbox` only |
 | TypeScript | `^6` |
 | Validation | `class-validator` and Zod, both app-owned |
 | Kafka brokers | tested against KRaft `3.8.1` and `4.3.1` |
@@ -47,15 +47,17 @@ a peer, so applications install only the ecosystems they use:
 
 - `@confluentinc/kafka-javascript` is an **optional** peer — it is loaded only when
   you open a real broker connection. Unit tests on `KafkaTestModule` never load it.
-- `class-validator` and Zod are **optional** peers — install whichever validator
-  your app uses, or neither.
+- `class-validator` (`^0.14.0 || ^0.15.0`) and Zod (`^3.0.0 || ^4.0.0`) are
+  **optional** peers — install whichever validator your app uses, or neither.
 - `@nestjs/outbox` is an **optional** peer, imported only by the
   `@nest-native/kafka/outbox` entrypoint: the package root never loads it. The
-  floor is `0.1.0`: the `OutboxTransport` contract the transport implements,
-  `publish(message, {signal})`, is the same in every release from `0.1.0` to
-  `0.1.4`. The default record matches the official `ClientProxyTransport`'s from
-  `0.1.3`, the release that made that one a Kafka record under the message's key
-  and headers.
+  range is `^0.1.0 || ^1.0.0`: the `OutboxTransport` contract the transport
+  implements, `publish(message, {signal})`, is the same in every release from
+  `0.1.0` to `1.0.0`. The default record matches the official
+  `ClientProxyTransport`'s from `0.1.3`, the release that made that one a Kafka
+  record under the message's key and headers. Both ends are tested: the default
+  install runs the suite on the latest `0.1.x`, and the `outbox-latest-major` CI
+  job installs `^1.0.0` and runs the suite, the build and sample 08 against it.
 - `@nestjs/common`, `@nestjs/core`, `@nestjs/microservices`, `reflect-metadata`,
   and `rxjs` are required peers.
 

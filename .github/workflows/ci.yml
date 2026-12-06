@@ -280,6 +280,50 @@ jobs:
       - name: Run the sample matrix against NestJS ${{ matrix.nest.label }}
         run: npm run ci:sample
 
+  outbox-latest-major:
+    name: '@nestjs/outbox 1 compatibility (Node 22)'
+    runs-on: ubuntu-latest
+    # The published optional peer range is @nestjs/outbox ^0.1.0 || ^1.0.0. The
+    # root devDependency and sample 08 stay on 0.1.x, so every other job tests
+    # the 0.1 end; this leg installs the 1.x end on top of the lockfile with
+    # --no-save and runs the suite, the package build and the outbox sample
+    # against it, so the 1.x end of the range is a tested claim. Node 22 floats
+    # to a current 22.x, which the ESM-only outbox needs (require(esm), >=22.12).
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # --workspaces --include-workspace-root: sample 08 pins @nestjs/outbox
+      # exactly, and a root-only install would leave it a nested 0.1.x.
+      - name: Install @nestjs/outbox 1 (this job only, never saved)
+        run: |
+          npm install --no-save --workspaces --include-workspace-root "@nestjs/outbox@^1.0.0"
+          # Read from disk: the outbox's exports map does not expose package.json.
+          node -p "'@nestjs/outbox ' + JSON.parse(require('node:fs').readFileSync('node_modules/@nestjs/outbox/package.json', 'utf8')).version"
+
+      # Fails unless the root and sample 08 resolve a hoisted 1.x, and checks
+      # every peer range in the NestJS ecosystem (this package's included)
+      # against the tree the suite runs on.
+      - name: Prove every workspace resolves @nestjs/outbox 1
+        run: node scripts/check-nestjs-resolution.mjs "@nestjs/outbox@^1.0.0"
+
+      - name: Typecheck the package against @nestjs/outbox 1
+        run: npm run typecheck --workspace @nest-native/kafka
+
+      - name: Run the unit suite (outbox transport, module and entrypoint specs included) against @nestjs/outbox 1
+        run: npm test
+
+      - name: Build the package against @nestjs/outbox 1
+        run: npm run build --workspace @nest-native/kafka
+
+      - name: Run the outbox sample against @nestjs/outbox 1
+        run: npm run test --workspace nest-native-kafka-sample-08-outbox
+
   release-and-security:
     name: Release and security checks
     runs-on: ubuntu-latest

@@ -79,6 +79,14 @@ install-graph fact (the oldest versions npm can actually produce together),
 which is why it is pinned with its reason next to it rather than inferred from
 the peer string.
 
+The optional `@nestjs/outbox` peer is tested the same way. Its range is
+`^0.1.0 || ^1.0.0`; the root devDependency and sample 08 stay on the latest
+0.1.x, so every default job tests that end, and the `outbox-latest-major` job
+installs `^1.0.0` across the workspaces with `--no-save`, runs
+`scripts/check-nestjs-resolution.mjs "@nestjs/outbox@^1.0.0"` (which fails
+unless the root and sample 08 resolve a hoisted 1.x and every peer range is
+satisfied), then the package typecheck, the unit suite, the build, and sample 08.
+
 NestJS 12 is ESM-only with an exports map, under which a deep import of a
 *directory* inside `@nestjs/*` no longer resolves. The unit suite includes a
 guard (`packages/kafka/test/nestjs-deep-imports.spec.ts`) that scans every
