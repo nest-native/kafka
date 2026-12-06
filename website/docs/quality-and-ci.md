@@ -98,8 +98,8 @@ a file, so the trap cannot come back on the 11.x install where it is invisible.
 A dedicated `integration` CI job stands up a single-node **KRaft** Kafka
 (`apache/kafka`), once per end of the tested broker range (a 3.x and a 4.x
 release; the exact versions are in the [Support Policy](support-policy.md)),
-and runs `npm run test:integration` against it with
-`KAFKA_BROKERS=localhost:9092`. That suite (`packages/kafka/test/kafka.integration.spec.ts`)
+and runs `npm run test:integration:strict` against it with
+`KAFKA_BROKERS=localhost:9092` and `KAFKA_RESTART_CONTAINER=kafka`. That suite (`packages/kafka/test/kafka.integration.spec.ts`)
 opens a real connection through `createConfluentDriver` and the native
 `@confluentinc/kafka-javascript` client to prove the behaviour the in-memory
 broker cannot: a real produce → consume round-trip, a transactional commit via
@@ -123,11 +123,20 @@ on a compacted topic, an invalid topic name) to be dead-lettered on the first
 attempt. Every topic and group name is unique per run.
 
 The suite is **gated on `KAFKA_BROKERS`**: it is skipped when the variable is
-unset, so it never runs during `npm run test:cov` and the 100% coverage gate is
+unset (and its broker-restart cases when `KAFKA_RESTART_CONTAINER` is unset),
+so it never runs during `npm run test:cov` and the 100% coverage gate is
 unaffected. `npm run test:integration` is separate from the `ci` script and is
 not part of the standard local gate — the in-memory broker covers the same
 transport logic without native dependencies, so the rest of the suite runs
 anywhere.
+
+In CI a skip is a failure. The job runs the suite through
+`scripts/run-integration-strict.mjs`, which reads a TAP copy of the run and
+fails on zero tests or on any skipped or todo test or suite, naming them, so a
+variable that never reaches the process cannot pass as a green run. The
+librdkafka property-drift guard, which skips wherever the optional client is
+absent, runs in the same job through the same runner
+(`npm run test:peer-drift:strict`).
 
 `@confluentinc/kafka-javascript` stays an **optional** peer (the published
 package keeps `"dependencies": {}`), so the integration job installs it

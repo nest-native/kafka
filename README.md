@@ -281,8 +281,8 @@ work without them):
 
 - **Full mode** — `npm run infra:up && npm run test:full` runs the gated
   real-broker integration suite against a disposable single-node KRaft Kafka
-  (`compose.yaml`, host port `127.0.0.1:19094`); `npm run infra:down` cleans
-  up.
+  (`compose.yaml`, host port `127.0.0.1:19094`), and fails if any of it
+  skipped; `npm run infra:down` cleans up.
 - **Mutation testing** — `npm run test:mutation` (incremental Stryker run;
   `test:mutation:full` re-tests everything). Scope with `STRYKER_MUTATE`,
   include the real-broker suite with `STRYKER_WITH_INFRA=1`.

@@ -59,7 +59,7 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
 - Testing:
   - `KafkaTestModule` with in-memory transport for unit tests
   - Driver-backed integration tests gated on a real Kafka in CI; skip
-    locally if env missing
+    locally if env missing, and fail CI if they skip there (§12)
 - Outbox (`@nest-native/kafka/outbox`, optional peer `@nestjs/outbox`):
   - `KafkaOutboxTransport`, a transport for the official outbox relay over
     `KafkaProducerService`; `KafkaOutboxTransport.with(options)` for the class
@@ -335,6 +335,20 @@ with a new argument, or depends on real group-assignment timing, the
 `KAFKA_BROKERS`-gated suite gets a case for it in the same PR — unit coverage of
 that code proves only that we called ourselves consistently.
 
+**A gated spec that skips in CI is a failure, not a pass.** The real-broker
+suite skips without `KAFKA_BROKERS` (its restart cases without
+`KAFKA_RESTART_CONTAINER`), and the librdkafka property-drift guard skips
+without the optional Confluent client, so `npm test`, forks and laptops stay
+green. `npm run test:integration` and `npm run test:peer-drift` report a run
+where everything skipped as green, so CI must never run them: the `integration`
+job runs `npm run test:integration:strict` and `npm run test:peer-drift:strict`
+(`scripts/run-integration-strict.mjs`), which read a TAP copy of the run and
+fail on zero tests or on any skipped or todo test or suite, naming them;
+`test:full` uses the strict runner locally too. The job sets `KAFKA_BROKERS`
+and `KAFKA_RESTART_CONTAINER` on the suite's step and installs the client
+before both; a new gated spec, or a new variable that gates one, goes through
+the strict runner and into that job in the same PR.
+
 **A batch is resolved only after its handlers are done with it.** Until 0.5.1
 the dispatcher resolved every offset of a batch while decoding it, before the
 handler ran, citing rebalance safety (`#12355`). But a batch handler receives
@@ -580,13 +594,15 @@ local-only gate.
   a change to one updates the other.
 - `npm run test:full` — the unit suite first (in-memory broker, no env vars),
   then the real-broker integration suite with `KAFKA_BROKERS=localhost:19094`
-  set on the integration half only. The integration spec proves what the
+  and `KAFKA_RESTART_CONTAINER=nest-kafka-broker` set on the integration half
+  only, through the strict runner, so it fails if any gated test skipped. The integration spec proves what the
   in-memory broker cannot: a real produce → consume round-trip, a real
   transactional commit, and per-topic concurrency plus offset-commit
   durability.
 - `npm run infra:down` — removes the container and volumes.
 - The integration suite gates purely on `KAFKA_BROKERS`: point it at your own
-  broker and run `npm run test:integration` instead.
+  broker and run `npm run test:integration` instead (it skips the restart
+  cases unless `KAFKA_RESTART_CONTAINER` names a container you may restart).
 - It needs the optional Confluent client installed once per checkout:
   `npm i --no-save "@confluentinc/kafka-javascript@^1.9"` — `--no-save`
   because it is an optional peer and must never land in `package.json` or the
