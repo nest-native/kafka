@@ -8,6 +8,8 @@ package release is useful for users.
 
 ## Unreleased
 
+## 0.7.1
+
 - **`@nestjs/outbox` 1.x and `class-validator` 0.15.x are accepted peers.** The
   optional peer ranges widen to `@nestjs/outbox` `^0.1.0 || ^1.0.0` and
   `class-validator` `^0.14.0 || ^0.15.0`, so installing the package next to
