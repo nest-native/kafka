@@ -35,6 +35,32 @@ where a Kafka round trip is genuinely what you want. If you are designing
 something new and you need a synchronous answer, use HTTP or gRPC. If you need
 the result to be durable, use an event and a second topic.
 
+## Coming from `@MessagePattern`
+
+The port is four changes, and a half-migrated fleet keeps working in both
+directions while you make them (see
+[Interoperating](#interoperating-with-nestjsmicroservices)):
+
+| `@nestjs/microservices` | `@nest-native/kafka` |
+| --- | --- |
+| `@MessagePattern('orders.total')` | `@KafkaHandler('orders.total', {reply: true})` |
+| `await lastValueFrom(client.send('orders.total', query))` | `(await requests.request({topic: 'orders.total', message: {value: JSON.stringify(query)}})).value` |
+| `client.subscribeToResponseOf('orders.total')` | nothing; delete it |
+| an `orders.total.reply` topic per pattern | one `requestReply.replyTopic` per application |
+
+Two behaviours differ, and both are on purpose:
+
+- **There is a default timeout** of 30 s. `ClientKafka.send()` waits forever
+  unless you added a `timeout` operator.
+- **A handler failure mapped to `'retry'` sends no reply.** The official
+  transport error-replies on every failure; here only a `'commit'` failure does.
+  See [How handler failures reach the caller](#how-handler-failures-reach-the-caller)
+  before you port a handler that throws plain `Error`s.
+
+[`sample/07-request-reply`](https://github.com/nest-native/kafka/tree/main/sample/07-request-reply)
+runs both sides, a remote failure, a timeout and shutdown against the
+in-memory broker; its smoke test is in CI.
+
 ## Turning it on
 
 Two independent opt-ins, and you rarely need both in the same application.
@@ -90,6 +116,23 @@ configuration error (a batch has no single request to answer), and so is routing
 two replying handlers to the same topic (two repliers answer every request
 twice, and the second always loses the correlation race). Both are refused at
 bootstrap rather than shipped as a heisenbug.
+
+### Options
+
+All under `requestReply` in `KafkaModule.forRoot` / `forRootAsync`:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `replyTopic` | (required) | The shared topic every instance reads replies from. |
+| `timeoutMs` | `30000` | Default wait per request; `request()` can override it per call. |
+| `readinessTimeoutMs` | `10000` | How long `request()` waits for this instance's reply consumer to be fetching before failing with an error that names the topic. |
+| `groupIdPrefix` | `` `${replyTopic}-` `` | Prefix of the per-instance consumer group; a UUID is appended per process. |
+| `headers` | the `@nestjs/microservices` keys | Rename any of the five protocol headers (see [below](#interoperating-with-nestjsmicroservices)). |
+| `consumer` | `{}` | Passed to the reply consumer like any other consumer config. The generated `groupId` always wins. |
+
+`request()` resolves with a `KafkaReply<T>`: `value` (deserialized like every
+consumed payload), `headers`, `correlationId`, and the `topic`, `partition` and
+`offset` the reply was read from.
 
 ## The reply topic is yours to provision
 
