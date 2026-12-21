@@ -9,7 +9,8 @@ the package's published peer ranges.
 | --- | --- |
 | Node.js | `>=22` (`>=22.12` with NestJS 12 — see the note below the table) |
 | NestJS | `^11.0.0 \|\| ^12.0.0` |
-| `@confluentinc/kafka-javascript` | `^1.9` (pin the major; it tracks librdkafka) |
+| `@confluentinc/kafka-javascript` | `^1.9` (pin the major; it tracks librdkafka), the default driver |
+| `@platformatic/kafka` | `^2.23.0`, for `@nest-native/kafka/platformatic` only; Node.js `>=22.22` |
 | `@nestjs/outbox` | `^0.1.0 \|\| ^1.0.0`, for `@nest-native/kafka/outbox` only |
 | TypeScript | `^6` |
 | Validation | `class-validator` and Zod, both app-owned |
@@ -47,6 +48,13 @@ a peer, so applications install only the ecosystems they use:
 
 - `@confluentinc/kafka-javascript` is an **optional** peer — it is loaded only when
   you open a real broker connection. Unit tests on `KafkaTestModule` never load it.
+- `@platformatic/kafka` is an **optional** peer, loaded only when
+  `createPlatformaticDriver` runs. Install it instead of Confluent's client to
+  run the transport without a native addon; see
+  [Platformatic Driver](platformatic-driver.md). The range starts at `2.23.0`,
+  the release the driver was written and tested against. The real-broker suite
+  runs on it in CI against both broker versions. It is ESM-only and its own
+  `engines` floor is Node.js `22.22`.
 - `class-validator` (`^0.14.0 || ^0.15.0`) and Zod (`^3.0.0 || ^4.0.0`) are
   **optional** peers — install whichever validator your app uses, or neither.
 - `@nestjs/outbox` is an **optional** peer, imported only by the
@@ -71,7 +79,9 @@ runtime-dependency contract is enforced.
 Windows, and ARM64 each have their own install considerations. Because the client
 is an optional peer, you only take on that install when you actually connect to a
 broker — local development and the test suite run entirely on the in-memory
-broker.
+broker. Where that install is the problem, the
+[Platformatic driver](platformatic-driver.md) runs the same transport on a
+client with no native addon.
 
 ## Upgrade Contract
 

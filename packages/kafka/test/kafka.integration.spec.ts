@@ -42,7 +42,12 @@ import {
 } from '@nestjs/outbox';
 import { Test, TestingModule } from '@nestjs/testing';
 import { lastValueFrom } from 'rxjs';
-import { KafkaMessageHeaders, createConfluentDriver } from '../driver';
+import {
+  KafkaDriverFactory,
+  KafkaMessageHeaders,
+  createConfluentDriver,
+} from '../driver';
+import { createPlatformaticDriver } from '../platformatic';
 import { KafkaConsumer } from '../kafka-consumer.decorator';
 import { KafkaHandler } from '../kafka-handler.decorator';
 import { KafkaCtx, KafkaMessage } from '../kafka-params.decorators';
@@ -64,7 +69,9 @@ import { KafkaOutboxTransport } from '../outbox';
  * Unlike every other spec in this directory — which runs against fakes and the
  * in-memory broker so coverage runs anywhere — this suite opens a real
  * connection through {@link createConfluentDriver} and the native
- * `@confluentinc/kafka-javascript` client. It is therefore **gated on the
+ * `@confluentinc/kafka-javascript` client, or with `KAFKA_DRIVER=platformatic`
+ * through {@link createPlatformaticDriver} and `@platformatic/kafka`; CI runs
+ * it once per driver. It is therefore **gated on the
  * `KAFKA_BROKERS` environment variable**: when it is unset the whole suite is
  * skipped, so `npm run test:cov` (which loads every `*.spec.ts` in this folder)
  * stays a no-op here and the 100% coverage gate is unaffected. CI's dedicated
@@ -82,7 +89,7 @@ import { KafkaOutboxTransport } from '../outbox';
  * did not process, a retry backoff whose delay grows and that pauses only the
  * failing partition, a dead-letter record whose Spring headers survive the
  * round trip, a pattern subscription that picks up a matching topic created
- * while running, a health indicator that reports a frozen broker down within
+ * while running (refused at bootstrap on the platformatic driver), a health indicator that reports a frozen broker down within
  * its timeout and up once it answers again, and recovery across a broker
  * restart.
  * The second covers request-reply (ADR 0001), and the third the outbox
@@ -103,6 +110,27 @@ const execFileAsync = promisify(execFile);
 
 const brokers = resolveBrokers();
 const skip = brokers.length === 0;
+
+/**
+ * The driver under test: Confluent's by default, `@platformatic/kafka`'s with
+ * `KAFKA_DRIVER=platformatic`. Both run every case; where the platformatic
+ * driver deliberately does less (topic patterns), its case asserts the
+ * refusal instead, so neither run skips anything. The topic admin helpers
+ * below stay on Confluent's client either way: they set up the broker, they
+ * are not under test.
+ */
+const driverName = process.env.KAFKA_DRIVER ?? 'confluent';
+const DRIVERS: Record<string, KafkaDriverFactory> = {
+  confluent: createConfluentDriver,
+  platformatic: createPlatformaticDriver,
+};
+const selectedDriver = DRIVERS[driverName];
+if (selectedDriver === undefined) {
+  throw new Error(
+    `KAFKA_DRIVER must be one of ${Object.keys(DRIVERS).join(', ')}; got "${driverName}".`,
+  );
+}
+const isPlatformatic = driverName === 'platformatic';
 
 /** A short unique suffix so concurrent or repeated runs never collide. */
 function unique(prefix: string): string {
@@ -420,14 +448,44 @@ async function sendUntilAccepted(
   }
 }
 
+/**
+ * `@platformatic/kafka` subscribes to topic names only, so its driver must
+ * refuse a pattern at bootstrap, never start a consumer that receives nothing.
+ */
+async function assertPatternRefused(
+  pattern: RegExp,
+  driverFactory: KafkaDriverFactory,
+  clientId: string,
+): Promise<void> {
+  @Injectable()
+  @KafkaConsumer(pattern, { groupId: unique('it-pattern-group') })
+  class RefusedPatternConsumer {
+    @KafkaHandler()
+    handle(): void {}
+  }
+
+  @Module({
+    imports: [KafkaModule.forRoot({ clientId, client: { brokers }, driverFactory })],
+    providers: [RefusedPatternConsumer],
+  })
+  class RefusedPatternModule {}
+
+  const app = await Test.createTestingModule({
+    imports: [RefusedPatternModule],
+  }).compile();
+  // Not closed afterwards: a NestJS application whose init failed rethrows
+  // that failure from close(), and the refused consumer never connected (the
+  // client opens connections when it starts consuming).
+  await assert.rejects(app.init(), /subscribes to topic names only/);
+}
+
 describe('Kafka real-broker integration', { skip }, () => {
-  // The driver factory is the real Confluent driver; `createConfluentDriver`
-  // loads the native client lazily, so importing this file without a broker is
-  // still free.
-  const driverFactory = createConfluentDriver;
+  // Both driver factories load their client lazily, so importing this file
+  // without a broker is still free.
+  const driverFactory = selectedDriver;
   const clientId = unique('nest-native-kafka-it');
 
-  it('round-trips a real produce -> consume through createConfluentDriver', async () => {
+  it(`round-trips a real produce -> consume through the ${driverName} driver`, async () => {
     const topic = unique('it.roundtrip');
     const groupId = unique('it-roundtrip-group');
     await createTopic(topic, 1);
@@ -1095,6 +1153,11 @@ describe('Kafka real-broker integration', { skip }, () => {
     // POSIX-compatible: escaped dots, nothing JavaScript-only.
     const pattern = new RegExp(`^${prefix.replace(/\./g, '\\.')}\\.`);
 
+    if (isPlatformatic) {
+      await assertPatternRefused(pattern, driverFactory, clientId);
+      return;
+    }
+
     @Injectable()
     @KafkaConsumer(pattern, { groupId: unique('it-pattern-group') })
     class PatternConsumer {
@@ -1411,7 +1474,7 @@ class ReplyGate {
  * promises.
  */
 describe('Kafka request-reply real-broker integration', { skip }, () => {
-  const driverFactory = createConfluentDriver;
+  const driverFactory = selectedDriver;
   const clientId = unique('nest-native-kafka-rr');
 
   /**
@@ -1999,7 +2062,7 @@ class OutboxSink {
  * the module's in-memory defaults.
  */
 describe('Kafka outbox transport real-broker integration', { skip }, () => {
-  const driverFactory = createConfluentDriver;
+  const driverFactory = selectedDriver;
   const clientId = unique('nest-native-kafka-outbox');
   /** Driven by `runOnce()`, with time for a first produce to a new topic. */
   const relay = { enabled: false, lease: '60s', publishTimeout: '30s' } as const;

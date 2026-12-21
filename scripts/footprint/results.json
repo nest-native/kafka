@@ -1,0 +1,151 @@
+{
+  "environment": {
+    "date": "2026-12-21",
+    "node": "v24.22.1",
+    "platform": "darwin arm64",
+    "cpus": 10,
+    "records": 100000,
+    "recordBytes": 512,
+    "runs": 3
+  },
+  "results": {
+    "confluent": {
+      "version": "1.11.1",
+      "installedMb": 37.5204496383667,
+      "runs": [
+        {
+          "loadMs": 23.594707999999997,
+          "idleRssMb": 60.09375,
+          "idleThreads": 20,
+          "peakRssMb": 205.34375,
+          "peakThreads": 20,
+          "produceConsumeMs": 1803.5407499999983,
+          "cpuMs": 968.57,
+          "wallMs": 17225.297666000002
+        },
+        {
+          "loadMs": 15.456833,
+          "idleRssMb": 60.203125,
+          "idleThreads": 20,
+          "peakRssMb": 194.625,
+          "peakThreads": 20,
+          "produceConsumeMs": 1772.5500840000022,
+          "cpuMs": 1009.654,
+          "wallMs": 19051.180792
+        },
+        {
+          "loadMs": 15.724499999999995,
+          "idleRssMb": 60.078125,
+          "idleThreads": 20,
+          "peakRssMb": 190.046875,
+          "peakThreads": 20,
+          "produceConsumeMs": 1785.675000000001,
+          "cpuMs": 1008.816,
+          "wallMs": 17207.797833000004
+        }
+      ],
+      "median": {
+        "loadMs": 15.724499999999995,
+        "idleRssMb": 60.09375,
+        "idleThreads": 20,
+        "peakRssMb": 194.625,
+        "peakThreads": 20,
+        "produceConsumeMs": 1785.675000000001,
+        "cpuMs": 1008.816,
+        "wallMs": 17225.297666000002
+      }
+    },
+    "platformatic": {
+      "version": "2.23.0",
+      "installedMb": 10.372225761413574,
+      "runs": [
+        {
+          "loadMs": 45.997,
+          "idleRssMb": 74.0625,
+          "idleThreads": 12,
+          "peakRssMb": 231.9375,
+          "peakThreads": 12,
+          "produceConsumeMs": 552.0203330000004,
+          "cpuMs": 574.254,
+          "wallMs": 15681.339916999998
+        },
+        {
+          "loadMs": 43.76537499999999,
+          "idleRssMb": 74.0625,
+          "idleThreads": 12,
+          "peakRssMb": 232.03125,
+          "peakThreads": 12,
+          "produceConsumeMs": 539.1139169999988,
+          "cpuMs": 577.6610000000001,
+          "wallMs": 15655.599166
+        },
+        {
+          "loadMs": 31.934957999999998,
+          "idleRssMb": 74.484375,
+          "idleThreads": 12,
+          "peakRssMb": 237.578125,
+          "peakThreads": 12,
+          "produceConsumeMs": 674.5888750000013,
+          "cpuMs": 638.37,
+          "wallMs": 15766.209083000009
+        }
+      ],
+      "median": {
+        "loadMs": 43.76537499999999,
+        "idleRssMb": 74.0625,
+        "idleThreads": 12,
+        "peakRssMb": 232.03125,
+        "peakThreads": 12,
+        "produceConsumeMs": 552.0203330000004,
+        "cpuMs": 577.6610000000001,
+        "wallMs": 15681.339916999998
+      }
+    },
+    "kafkajs": {
+      "version": "2.2.4",
+      "installedMb": 0.6982011795043945,
+      "runs": [
+        {
+          "loadMs": 28.051833000000002,
+          "idleRssMb": 69.34375,
+          "idleThreads": 12,
+          "peakRssMb": 197.484375,
+          "peakThreads": 12,
+          "produceConsumeMs": 803.925333000001,
+          "cpuMs": 877.523,
+          "wallMs": 15901.196125000002
+        },
+        {
+          "loadMs": 28.268458000000003,
+          "idleRssMb": 69.265625,
+          "idleThreads": 12,
+          "peakRssMb": 183.96875,
+          "peakThreads": 12,
+          "produceConsumeMs": 782.9872500000001,
+          "cpuMs": 864.641,
+          "wallMs": 15879.108541999987
+        },
+        {
+          "loadMs": 27.417584,
+          "idleRssMb": 67.1875,
+          "idleThreads": 12,
+          "peakRssMb": 182.3125,
+          "peakThreads": 12,
+          "produceConsumeMs": 1042.6677500000005,
+          "cpuMs": 1028.619,
+          "wallMs": 16146.751790999988
+        }
+      ],
+      "median": {
+        "loadMs": 28.051833000000002,
+        "idleRssMb": 69.265625,
+        "idleThreads": 12,
+        "peakRssMb": 183.96875,
+        "peakThreads": 12,
+        "produceConsumeMs": 803.925333000001,
+        "cpuMs": 877.523,
+        "wallMs": 15901.196125000002
+      }
+    }
+  }
+}

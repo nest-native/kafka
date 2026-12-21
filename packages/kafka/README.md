@@ -43,6 +43,7 @@ pipeline (guards, pipes, interceptors, filters) intact on handler methods.
 | NestJS | `^11.0.0 \|\| ^12.0.0` |
 | `@confluentinc/kafka-javascript` | `^1.9` (pin major; tracks librdkafka) |
 | `@nestjs/outbox` | `^0.1.0 \|\| ^1.0.0`, optional, for `@nest-native/kafka/outbox` |
+| `@platformatic/kafka` | `^2.23.0`, optional, for `@nest-native/kafka/platformatic` (Node.js `>=22.22`) |
 | Validation | class-validator and Zod, both app-owned |
 
 NestJS 11 runs on any Node.js `>=22`. NestJS 12 is ESM-only, and this package
@@ -473,6 +474,27 @@ async onOrderPlaced(@KafkaMessage() envelope: OutboxEnvelope<OrderPlaced>) {
 
 See the [outbox guide](https://nest-native.dev/kafka/docs/outbox) and
 `sample/08-outbox`.
+
+### Without a native addon (`@platformatic/kafka`)
+
+`@nest-native/kafka/platformatic` runs the same transport on
+[`@platformatic/kafka`](https://github.com/platformatic/kafka), a Kafka client
+written in JavaScript, instead of Confluent's `librdkafka` binding. Install it
+in place of `@confluentinc/kafka-javascript` (Node.js `>=22.22`):
+
+```ts
+import { createPlatformaticDriver } from '@nest-native/kafka/platformatic';
+
+KafkaModule.forRoot({
+  client: { brokers: ['localhost:9092'] },
+  driverFactory: createPlatformaticDriver,
+});
+```
+
+The whole real-broker suite runs on both drivers in CI. This one refuses topic
+patterns and `librdkafka` properties, which its client cannot honour. See the
+[driver guide](https://nest-native.dev/kafka/docs/platformatic-driver) and the
+[footprint page](https://nest-native.dev/kafka/docs/footprint).
 
 ### Migrating from `@nestjs/microservices` Kafka
 
