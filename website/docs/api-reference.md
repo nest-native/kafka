@@ -119,6 +119,21 @@ optional peer `@nestjs/outbox`; the package root never loads it. See
 
 The driver is an advanced seam. Most applications never touch it directly.
 
+## Platformatic Driver
+
+Exported from `@nest-native/kafka/platformatic`. Needs the optional peer
+`@platformatic/kafka` `^2.23.0`, loaded only when the factory runs. See
+[Platformatic Driver](platformatic-driver.md).
+
+| Export | Kind | Notes |
+| --- | --- | --- |
+| `createPlatformaticDriver` | const | A `KafkaDriverFactory` over `@platformatic/kafka`, a client with no native addon. Refuses topic patterns and `librdkafka` properties. |
+| `toPlatformaticBaseOptions` | function | The client options the driver derives from the module's `client` configuration, for building your own `@platformatic/kafka` clients (an admin for topic setup, say) on the same settings. |
+| `DEFAULT_PLATFORMATIC_CLIENT_ID` | const | The client id sent when none is configured. |
+| `PLATFORMATIC_REDELIVERY_DELAY_MS` | const | How long a record whose handler threw waits before it runs again, when nothing paused its partition (500). |
+| `PLATFORMATIC_MAX_BUFFERED` | const | How many fetched records a consumer holds before it stops reading (1024). |
+| `PLATFORMATIC_RESTART_DELAY_MS` | const | How long the driver waits before reopening a consumer stream that failed (1000). |
+
 ## Health
 
 | Export | Kind | Notes |

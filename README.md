@@ -81,6 +81,7 @@ This package's headline differentiators:
 | NestJS | `^11.0.0 \|\| ^12.0.0` |
 | `@confluentinc/kafka-javascript` | `^1.9` (pin major; tracks librdkafka) |
 | `@nestjs/outbox` | `^0.1.0 \|\| ^1.0.0`, optional, for `@nest-native/kafka/outbox` |
+| `@platformatic/kafka` | `^2.23.0`, optional, for `@nest-native/kafka/platformatic` (Node.js `>=22.22`) |
 | Validation | class-validator and Zod, both app-owned |
 
 NestJS 11 runs on any Node.js `>=22`. NestJS 12 is ESM-only, and this package
@@ -227,6 +228,27 @@ delivery is at-least-once, so consumers deduplicate by the envelope's `id` with
 `OutboxInbox`. `@nestjs/outbox` is an optional peer, loaded only by this
 entrypoint. See [the outbox guide](website/docs/outbox.md) and
 [`sample/08-outbox`](sample/08-outbox).
+
+## Without a Native Addon
+
+`@nest-native/kafka/platformatic` runs the same transport on
+[`@platformatic/kafka`](https://github.com/platformatic/kafka), a Kafka client
+written in JavaScript, instead of Confluent's `librdkafka` binding:
+
+```ts
+import { createPlatformaticDriver } from '@nest-native/kafka/platformatic';
+
+KafkaModule.forRoot({
+  client: { brokers: ['localhost:9092'] },
+  driverFactory: createPlatformaticDriver,
+});
+```
+
+The whole real-broker suite runs on both drivers in CI. This one refuses topic
+patterns and `librdkafka` properties, which its client cannot honour. See
+[the driver guide](website/docs/platformatic-driver.md), and
+[the footprint page](website/docs/footprint.md) for what each client costs in
+memory and threads.
 
 ## Resilience
 

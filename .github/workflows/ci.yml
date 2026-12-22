@@ -402,7 +402,7 @@ jobs:
           sed -i "s/DURATION_PLACEHOLDER/${DURATION_SECONDS}s (${DURATION_MS}ms)/" "$GITHUB_STEP_SUMMARY"
 
   integration:
-    name: Real-broker integration (Kafka ${{ matrix.kafka }})
+    name: Real-broker integration (Kafka ${{ matrix.kafka }}, ${{ matrix.driver }} driver)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -413,6 +413,10 @@ jobs:
         # dropped the old protocol API versions (KIP-896), so the newest 4.x
         # release is the other end.
         kafka: ['3.8.1', '4.3.1']
+        # Every driver the package ships runs the whole suite. The platformatic
+        # leg still installs Confluent's client: the suite's topic setup and the
+        # peer-drift guard use it.
+        driver: ['confluent', 'platformatic']
 
     steps:
       - uses: actions/checkout@v7
@@ -472,6 +476,7 @@ jobs:
       - name: Run the real-broker integration suite (fails on any skip)
         env:
           KAFKA_BROKERS: localhost:9092
+          KAFKA_DRIVER: ${{ matrix.driver }}
           # Lets the suite restart this container to prove the client recovers
           # from a broker outage without the application restarting.
           KAFKA_RESTART_CONTAINER: kafka

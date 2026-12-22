@@ -27,6 +27,7 @@ const sidebars: SidebarsConfig = {
     'migration',
     'request-reply',
     'outbox',
+    'platformatic-driver',
     {
       type: 'category',
       label: 'Samples',
@@ -38,6 +39,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'api-reference',
         'support-policy',
+        'footprint',
         'quality-and-ci',
         'release',
         'contributing',

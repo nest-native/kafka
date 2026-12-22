@@ -8,6 +8,25 @@ package release is useful for users.
 
 ## Unreleased
 
+- **A driver for `@platformatic/kafka`.** `@nest-native/kafka/platformatic`
+  exports `createPlatformaticDriver`, a `driverFactory` that runs the transport
+  on `@platformatic/kafka`, a Kafka client with no native addon. Handlers,
+  enhancers, request-reply, retry backoff, dead letters, graceful shutdown, the
+  health indicator and the outbox transport work as on Confluent's client; the
+  `integration` CI job now runs the whole real-broker suite once per driver.
+  `@platformatic/kafka` `^2.23.0` is a new optional peer (Node.js `>=22.22`),
+  loaded only when the factory runs; the published package still has no
+  dependencies, and Confluent's client stays the default. The driver refuses
+  topic patterns and `librdkafka` properties, which this client cannot honour,
+  and holds a paused partition's records in memory (up to 1024 per consumer)
+  because the client cannot stop fetching one partition. See the new
+  Platformatic Driver page and ADR 0002.
+- **Docs: a measured resource footprint.** A new Footprint page compares
+  Confluent's driver, the Platformatic driver and `kafkajs` on the same
+  workload (installed size, load time, resident memory, OS threads, CPU time),
+  and `npm run footprint` (`scripts/footprint/`) reproduces it against a local
+  broker.
+
 ## 0.7.1
 
 - **`@nestjs/outbox` 1.x and `class-validator` 0.15.x are accepted peers.** The

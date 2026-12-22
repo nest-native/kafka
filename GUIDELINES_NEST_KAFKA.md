@@ -20,7 +20,9 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
     `require(esm)` is behind a flag before 22.12.0; `engines` stays `>=22`
     for the 11 end)
   - NestJS `^11.0.0 || ^12.0.0`
-  - `@confluentinc/kafka-javascript` `^1.9`
+  - `@confluentinc/kafka-javascript` `^1.9`, the default driver
+  - `@platformatic/kafka` `^2.23.0`, the optional JavaScript-only driver
+    (`@nest-native/kafka/platformatic`, Node.js `>=22.22`; ADR 0002)
 - **Peer majors are widened, never swapped.** When a peer ships a new major,
   the published `peerDependencies` range widens to include it, the
   devDependency (and therefore the lockfile every default CI job installs)
@@ -60,6 +62,10 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
   - `KafkaTestModule` with in-memory transport for unit tests
   - Driver-backed integration tests gated on a real Kafka in CI; skip
     locally if env missing, and fail CI if they skip there (§12)
+- Platformatic driver (`@nest-native/kafka/platformatic`, optional peer
+  `@platformatic/kafka`):
+  - `createPlatformaticDriver`, a `driverFactory` for a client with no native
+    addon (ADR 0002)
 - Outbox (`@nest-native/kafka/outbox`, optional peer `@nestjs/outbox`):
   - `KafkaOutboxTransport`, a transport for the official outbox relay over
     `KafkaProducerService`; `KafkaOutboxTransport.with(options)` for the class
@@ -139,7 +145,9 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
 ### 5. Implementation Rules
 
 - The transport is a `CustomTransportStrategy` from `@nestjs/microservices`,
-  backed by Confluent's client. Do not invent a new transport contract.
+  backed by Confluent's client by default. Another client comes in as a driver
+  behind the existing `KafkaClientDriver` contract, never as a second transport
+  (ADR 0002). Do not invent a new transport contract.
 - Rebalance-safe consumption: in-flight messages must complete or be
   explicitly aborted; offsets commit only after successful handler return.
 - Backpressure: cap in-flight messages per handler, configurable with a
@@ -185,7 +193,9 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
 ### 8. Differentiation Strategy
 
 - Built on `@confluentinc/kafka-javascript` (officially supported, actively
-  maintained), not on `kafkajs`.
+  maintained), not on `kafkajs`. `@platformatic/kafka` is the supported
+  alternative for teams that cannot ship a native addon, held to the same
+  real-broker suite (ADR 0002).
 - Address known correctness issues (`#13223`, `#12703`, `#12355`, `#9679`)
   with explicit regression tests.
 - Provide a documented migration path from `@nestjs/microservices` Kafka
@@ -575,6 +585,27 @@ lockfile, proves the resolution with `check-nestjs-resolution.mjs
 sample 08. It is ESM-only, so the entrypoint needs `require(esm)` and
 Node.js `>=22.12`, the NestJS 12 floor; `engines` stays `>=22`.
 
+**A second client is a driver held to the whole suite, and refuses what it
+cannot honour** (ADR 0002, `docs/adr/0002-platformatic-driver.md`).
+`@nest-native/kafka/platformatic` runs the transport on `@platformatic/kafka`,
+a client with no native addon, through the same `KafkaClientDriver` contract
+the in-memory broker implements. It follows the optional-peer entrypoint rule
+above, except that the entrypoint loads the peer only when its factory runs, as
+`createConfluentDriver` does: its types are captured locally in
+`platformatic-types.ts`, and `test/kafka-platformatic.entrypoint.spec.ts`
+proves every entrypoint, its own included, loads without the peer. The client
+hands records out as one stream and leaves the rest to the application, so the
+driver runs its own per-partition lanes to deliver the contract's order,
+commit-on-return, redelivery and per-partition pause; the stream's own
+`process()` fails the stream on a handler error and cannot be used. Two things
+it cannot honour are refused rather than dropped: topic patterns (the client
+subscribes by name only) and dotted `librdkafka` properties (it would ignore
+them). The `integration` CI job runs the whole real-broker suite once per
+driver (`KAFKA_DRIVER`), and `test:full` runs both locally; a case that one
+driver deliberately cannot pass asserts the refusal on that driver instead of
+skipping, because the strict runner fails a skip. A behaviour added to the
+contract later needs both drivers, or a refusal in the one that cannot.
+
 ## Local Full-Mode Verification (optional infra + mutation testing)
 
 Everything in this section is **opt-in and local-only**. Plain `npm test` and
@@ -593,7 +624,8 @@ local-only gate.
   over the two versions, and `website/docs/support-policy.md` states them, so
   a change to one updates the other.
 - `npm run test:full` — the unit suite first (in-memory broker, no env vars),
-  then the real-broker integration suite with `KAFKA_BROKERS=localhost:19094`
+  then the real-broker integration suite, once per driver (Confluent's, then
+  `KAFKA_DRIVER=platformatic`), with `KAFKA_BROKERS=localhost:19094`
   and `KAFKA_RESTART_CONTAINER=nest-kafka-broker` set on the integration half
   only, through the strict runner, so it fails if any gated test skipped. The integration spec proves what the
   in-memory broker cannot: a real produce → consume round-trip, a real
