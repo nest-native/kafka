@@ -8,6 +8,8 @@ package release is useful for users.
 
 ## Unreleased
 
+## 0.8.0
+
 - **A driver for `@platformatic/kafka`.** `@nest-native/kafka/platformatic`
   exports `createPlatformaticDriver`, a `driverFactory` that runs the transport
   on `@platformatic/kafka`, a Kafka client with no native addon. Handlers,
