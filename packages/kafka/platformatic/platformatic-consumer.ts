@@ -156,6 +156,13 @@ export class PlatformaticConsumerAdapter implements PlatformaticBackedConsumer {
    * Stop handing records out, wait for the handlers still running, then close
    * the stream and leave the group. Records fetched but not started are not
    * committed, so the partition's next owner receives them.
+   *
+   * The close is forced. Without `force` the client keeps its connections open
+   * when the broker refuses the leave (a coordinator that moved, after a broker
+   * restart) or when a stream is still open (one that finished reopening while
+   * this method waited), and an open connection keeps the process alive until
+   * the broker drops it, ten minutes later by default. A failure is a warning:
+   * the broker expires the membership after the session timeout.
    */
   async disconnect(): Promise<void> {
     this.stopping = true;
@@ -164,9 +171,18 @@ export class PlatformaticConsumerAdapter implements PlatformaticBackedConsumer {
     }
     this.wake();
     await this.until(() => this.inflight === 0);
-    await this.stream?.close();
+    await this.stream?.close().catch((error: unknown) => {
+      this.logger.warn(
+        `The consumer stream did not close cleanly (${describeError(error)}).`,
+      );
+    });
     await this.reading;
-    await this[PLATFORMATIC_CONSUMER].close();
+    await this[PLATFORMATIC_CONSUMER].close(true).catch((error: unknown) => {
+      this.logger.warn(
+        `The consumer did not leave its group cleanly (${describeError(error)}); ` +
+          'the broker drops the member after the session timeout.',
+      );
+    });
   }
 
   private selectRunner(config: KafkaConsumerRunConfig): LaneRunner {

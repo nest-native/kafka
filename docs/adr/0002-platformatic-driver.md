@@ -95,7 +95,8 @@ lane per partition:
 - **Shutdown.** `disconnect()` stops handing records out, waits for the
   handlers still running, closes the stream and leaves the group. Records
   fetched but not started are not committed; the partition's next owner gets
-  them.
+  them. The client's `close()` is forced: unforced, a refused leave or a stream
+  that is still open keeps its connections, and the process, alive.
 
 ### 4. Refuse what cannot be honoured
 

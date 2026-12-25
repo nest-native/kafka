@@ -8,6 +8,14 @@ package release is useful for users.
 
 ## Unreleased
 
+- **Platformatic driver: shutdown no longer leaves a connection open.** When the
+  broker refused a consumer's request to leave its group, which can happen
+  shortly after a broker restart, or when the consumer was reopening its stream
+  as the application closed, `disconnect()` failed and left a connection open.
+  The process then stayed alive until the broker dropped the idle connection,
+  ten minutes later by default. The connections are now always closed, and a
+  leave that failed is logged as a warning.
+
 ## 0.8.0
 
 - **A driver for `@platformatic/kafka`.** `@nest-native/kafka/platformatic`
