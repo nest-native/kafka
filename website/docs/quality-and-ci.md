@@ -40,19 +40,18 @@ regenerated, and `release:check` validates the sync. See the [Release Guide](rel
 
 ## NestJS Compatibility Matrix
 
-The published peer range is `^11.0.0 || ^12.0.0`, but the devDependencies and
-the lockfile stay on an 11.x in the middle of it, so the default suite tests
-neither end. The `nestjs-compat` job is a matrix with one leg per end. Each leg
-installs `@nestjs/common`, `@nestjs/core`, `@nestjs/microservices`, and
-`@nestjs/testing` at that end on top of the lockfile
+The published peer range is `^11.0.0 || ^12.0.0`, and the devDependencies
+and the lockfile are on 12.x, so the default suite tests the newer end. The
+`nestjs-compat` job tests NestJS 11. Each leg installs `@nestjs/common`, `@nestjs/core`, `@nestjs/microservices`, and
+`@nestjs/testing` at its version on top of the lockfile
 (`npm install --no-save --workspaces --include-workspace-root`, so the samples
-move too instead of keeping a nested 11) and then runs the unit suite, the
+move too instead of keeping a nested 12) and then runs the unit suite, the
 package build, and the sample matrix.
 
 | Leg | Installs | Why this version |
 | --- | --- | --- |
 | `11 floor` | `11.0.0`, pinned exactly | The oldest graph the range can produce. Nothing this package uses was added by a later 11.x: every `@nestjs/core` internal it deep-imports exists with the same signature at 11.0.0. An exact pin means a downgrade that silently no-ops fails instead of passing as "still 11". |
-| `12` | `^12.0.0` | The newest end; floats so a new 12.x patch is tested on the next run. |
+| `11 latest` | `^11.0.0` | The newest 11.x, which most NestJS applications still run; floats so a new 11.x patch is tested on the next run. |
 
 Before a leg runs anything, `scripts/check-nestjs-resolution.mjs` proves the
 tree is the one it claims to test, because npm makes it easy to end up with
@@ -80,18 +79,18 @@ which is why it is pinned with its reason next to it rather than inferred from
 the peer string.
 
 The optional `@nestjs/outbox` peer is tested the same way. Its range is
-`^0.1.0 || ^1.0.0`; the root devDependency and sample 08 stay on the latest
-0.1.x, so every default job tests that end, and the `outbox-latest-major` job
-installs `^1.0.0` across the workspaces with `--no-save`, runs
-`scripts/check-nestjs-resolution.mjs "@nestjs/outbox@^1.0.0"` (which fails
-unless the root and sample 08 resolve a hoisted 1.x and every peer range is
+`^0.1.0 || ^1.0.0`; the root devDependency and sample 08 are on 1.x, so
+every default job tests that end, and the `outbox-previous-major` job installs
+`^0.1.0` across the workspaces with `--no-save`, runs
+`scripts/check-nestjs-resolution.mjs "@nestjs/outbox@^0.1.0"` (which fails
+unless the root and sample 08 resolve a hoisted 0.1.x and every peer range is
 satisfied), then the package typecheck, the unit suite, the build, and sample 08.
 
 NestJS 12 is ESM-only with an exports map, under which a deep import of a
 *directory* inside `@nestjs/*` no longer resolves. The unit suite includes a
 guard (`packages/kafka/test/nestjs-deep-imports.spec.ts`) that scans every
 `@nestjs/<pkg>/<subpath>` import in the package and requires the subpath to be
-a file, so the trap cannot come back on the 11.x install where it is invisible.
+a file, so the trap also fails on NestJS 11, where it is otherwise invisible.
 
 ## Driver-Backed Integration
 

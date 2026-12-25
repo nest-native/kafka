@@ -17,11 +17,11 @@ the package's published peer ranges.
 | Kafka brokers | tested against KRaft `3.8.1` and `4.3.1` |
 
 Both ends of the NestJS range are tested, not assumed. The default lockfile
-keeps the suite on an 11.x in the middle of the range; the `nestjs-compat` CI
-matrix installs each end on top of it and runs the unit suite and the sample
+keeps the suite on 12.x; the `nestjs-compat` CI matrix installs NestJS 11 on top
+of it and runs the unit suite and the sample
 matrix. The oldest installable 11 graph we run is `11.0.0`, pinned exactly,
 because nothing this package uses was added by a later 11.x; the other leg
-floats on `^12.0.0`. See [Quality & CI](quality-and-ci.md) for how each leg
+floats on `^11.0.0`, the newest 11.x. See [Quality & CI](quality-and-ci.md) for how each leg
 proves it is testing the tree it claims to.
 
 The Node.js floor depends on which end of that range you are on. NestJS 11
@@ -29,7 +29,7 @@ runs on any Node.js `>=22`. NestJS 12 is ESM-only; loading it from CommonJS
 code (this package, and every sample) goes through Node's `require(esm)`,
 which is behind a flag before Node.js 22.12.0, so NestJS 12 needs Node.js
 `>=22.12`. `engines` stays `>=22` because the 11 end does not need more;
-CI's NestJS 12 leg runs on a current 22.x. `@nestjs/outbox` is ESM-only too, so
+CI runs NestJS 12 on a current 22.x. `@nestjs/outbox` is ESM-only too, so
 the `@nest-native/kafka/outbox` entrypoint needs Node.js `>=22.12` on either
 end.
 
@@ -64,8 +64,8 @@ a peer, so applications install only the ecosystems they use:
   `0.1.0` to `1.0.0`. The default record matches the official
   `ClientProxyTransport`'s from `0.1.3`, the release that made that one a Kafka
   record under the message's key and headers. Both ends are tested: the default
-  install runs the suite on the latest `0.1.x`, and the `outbox-latest-major` CI
-  job installs `^1.0.0` and runs the suite, the build and sample 08 against it.
+  install runs the suite on `1.x`, and the `outbox-previous-major` CI job installs
+  `^0.1.0` and runs the suite, the build and sample 08 against it.
 - `@nestjs/common`, `@nestjs/core`, `@nestjs/microservices`, `reflect-metadata`,
   and `rxjs` are required peers.
 
