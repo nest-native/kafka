@@ -103,7 +103,9 @@ The driver runs them the way Confluent's client does under `eachMessage` and
 - After a rebalance, a partition this member lost is dropped, and records it
   already handled are not handed out a second time.
 - `disconnect()` waits for the handlers that are running and commits nothing
-  that did not run.
+  that did not run. It always closes its connections: if the broker refuses the
+  request to leave the group, the driver logs a warning and the broker drops the
+  member after the session timeout.
 
 Transactions work as on Confluent's client, `sendOffsets` included, for
 consume-transform-produce. The producer reports a broker's refusal with the

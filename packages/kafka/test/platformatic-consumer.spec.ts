@@ -30,6 +30,8 @@ async function settle(): Promise<void> {
 /** A stream the test feeds by hand, as the client's `MessagesStream` is read. */
 class ScriptedStream implements PlatformaticMessagesStream {
   closed = false;
+  /** Ended or failed: the client has destroyed it, and no longer counts it. */
+  finished = false;
 
   /** Records pushed that the reader has not taken yet. */
   get unread(): number {
@@ -44,10 +46,12 @@ class ScriptedStream implements PlatformaticMessagesStream {
   }
 
   end(): void {
+    this.finished = true;
     this.deliver({ value: undefined, done: true });
   }
 
   fail(error: Error): void {
+    this.finished = true;
     this.deliver(error);
   }
 
@@ -93,6 +97,8 @@ interface Harness {
     generationId: number;
     closed: number;
     failNextConsume: boolean;
+    refuseLeave: boolean;
+    consumeGate: Promise<void> | undefined;
   };
   commits: string[];
   message(partition: number, offset: number, extra?: Partial<PlatformaticMessage>): PlatformaticMessage;
@@ -111,8 +117,11 @@ function harness(settings: Partial<PlatformaticConsumerSettings> = {}): Harness 
     coordinatorId: 1,
     closed: 0,
     failNextConsume: false,
+    refuseLeave: false,
+    consumeGate: undefined as Promise<void> | undefined,
     async consume(options: Record<string, unknown>) {
       consumeOptions.push(options);
+      await client.consumeGate;
       if (client.failNextConsume) {
         client.failNextConsume = false;
         throw new Error('group join failed');
@@ -121,8 +130,22 @@ function harness(settings: Partial<PlatformaticConsumerSettings> = {}): Harness 
       streams.push(stream);
       return stream;
     },
-    async close() {
+    // As the real client closes: without `force` an open stream or a refused
+    // LeaveGroup leaves its connections open; with it they are closed anyway,
+    // and the refusal still rejects.
+    async close(force = false) {
+      const open = streams.filter(stream => !stream.finished);
+      if (open.length > 0 && !force) {
+        throw new Error('Cannot leave group while consuming messages.');
+      }
+      await Promise.all(open.map(stream => stream.close()));
+      if (client.refuseLeave && !force) {
+        throw new Error('This is not the correct coordinator.');
+      }
       client.closed++;
+      if (client.refuseLeave) {
+        throw new Error('This is not the correct coordinator.');
+      }
     },
   };
   const module = {
@@ -690,6 +713,62 @@ describe('PlatformaticConsumerAdapter', () => {
     await retrying.adapter.disconnect();
     mock.timers.tick(PLATFORMATIC_REDELIVERY_DELAY_MS);
     assert.equal(retrying.client.closed, 1);
+  });
+
+  it('closes the connections when the broker refuses the leave', async () => {
+    const { adapter, client } = harness();
+    await adapter.subscribe({ topics: ['t'] });
+    await adapter.run({ eachMessage: async () => {} });
+    client.refuseLeave = true;
+
+    await adapter.disconnect();
+
+    assert.equal(client.closed, 1);
+    assert.deepEqual(warnings, [
+      'The consumer did not leave its group cleanly (This is not the correct ' +
+        'coordinator.); the broker drops the member after the session timeout.',
+    ]);
+  });
+
+  it('closes a stream that finishes reopening during disconnect', async () => {
+    const { adapter, streams, client } = harness();
+    await adapter.subscribe({ topics: ['t'] });
+    await adapter.run({ eachMessage: async () => {} });
+    let joined!: () => void;
+    client.consumeGate = new Promise(resolve => {
+      joined = resolve;
+    });
+    streams[0].end();
+    await settle();
+    mock.timers.tick(PLATFORMATIC_RESTART_DELAY_MS);
+    await settle();
+
+    const disconnected = adapter.disconnect();
+    await settle();
+    joined();
+    await disconnected;
+
+    assert.equal(streams.length, 2);
+    assert.equal(streams[1].closed, true);
+    assert.equal(client.closed, 1);
+  });
+
+  it('leaves the group even when its stream fails to close', async () => {
+    const { adapter, streams, client } = harness();
+    await adapter.subscribe({ topics: ['t'] });
+    await adapter.run({ eachMessage: async () => {} });
+    const close = streams[0].close.bind(streams[0]);
+    streams[0].close = async () => {
+      await close();
+      throw new Error('stream close failed');
+    };
+
+    await adapter.disconnect();
+
+    assert.equal(client.closed, 1);
+    assert.deepEqual(warnings, [
+      'The consumer stream did not close cleanly (stream close failed).',
+    ]);
   });
 });
 
