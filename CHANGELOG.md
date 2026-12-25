@@ -8,6 +8,8 @@ package release is useful for users.
 
 ## Unreleased
 
+## 0.8.1
+
 - **Platformatic driver: shutdown no longer leaves a connection open.** When the
   broker refused a consumer's request to leave its group, which can happen
   shortly after a broker restart, or when the consumer was reopening its stream
