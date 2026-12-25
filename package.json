@@ -61,7 +61,7 @@
     "@nestjs/outbox": "^1.0.0",
     "@nestjs/testing": "^12.7.3",
     "@platformatic/kafka": "^2.23.0",
-    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/core": "^10.2.0",
     "@types/node": "^26.6.12",
     "c8": "^12.0.0",
     "kafkajs": "^2.2.4",
