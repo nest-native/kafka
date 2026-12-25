@@ -25,12 +25,11 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
     (`@nest-native/kafka/platformatic`, Node.js `>=22.22`; ADR 0002)
 - **Peer majors are widened, never swapped.** When a peer ships a new major,
   the published `peerDependencies` range widens to include it, the
-  devDependency (and therefore the lockfile every default CI job installs)
-  stays on the older major so the default suite keeps testing that end, and a
-  dedicated CI leg installs the newer major with `--no-save` and runs the
-  suite and the samples. Both ends of the range are then tested claims. A
-  dependabot PR that moves the devDependency to the new major is not how a
-  major gets adopted — see §12.
+  devDependency (and therefore the lockfile every default CI job installs) tests
+  one end, and a dedicated CI leg installs the other with `--no-save` and runs
+  the suite and the samples. Both ends of the range are then tested claims. A
+  dependabot PR that moves the devDependency to the new major is not how a major
+  gets adopted — see §12.
 - Full integration with NestJS enhancer pipeline is NON-NEGOTIABLE:
   - `@UseGuards`, `@UseInterceptors`, `@UsePipes`, `@UseFilters` must work on
     handler methods.
@@ -255,7 +254,13 @@ deliver on Confluent's officially supported client, never hide Kafka semantics.
   except webpack's runtime chunk are byte-identical, and with
   `future.faster.ssgWorkerThreads` switched on (it is off here, so Docusaurus
   never loads `tinypool`) the site builds through a `tinypool` 2 worker pool.
-  Drop both overrides once Docusaurus moves to those majors.
+  Drop the overrides once Docusaurus moves to
+  those majors.
+  In 2026-12 `domutils` (fixed in 4.1.0) and `parse5` (fixed in 8.1.1) joined
+  them the same way: cheerio, css-select, htmlparser2 and renderkid ask for
+  `domutils` 2 or 3, and `parse5` 7. With both overridden, and
+  `postcss-selector-parser` at 7.2.1, the built site is byte-identical file by
+  file (nest-native/kafka, 2026-12-24).
 
 - **Strictness scope.** The non-negotiables (100% coverage, cognitive-complexity
   ≤ 15, zero published runtime deps, isolated major-version review) govern the
@@ -455,22 +460,21 @@ does not choose the topic, decide which failures qualify, or produce on its own
 exception filter — DI-enabled and awaited before the commit — because the error
 mapper is module configuration and cannot inject a producer.
 
-**NestJS majors are adopted by widening the peer range, and the `@nestjs/*`
-devDependencies stay on the older major.** NestJS 12 (2026-08) was added as
+**NestJS majors are adopted by widening the peer range; the `@nestjs/*`
+devDependencies move later, as a separate decision.** NestJS 12 (2026-08) was added as
 `^11.0.0 || ^12.0.0` on `@nestjs/common`, `@nestjs/core`, and
-`@nestjs/microservices`, with the devDependencies and the lockfile left on 11.x.
-The two ends of that range are tested by the `nestjs-compat` CI matrix, not
-assumed: one leg per end installs it on top of the lockfile (`npm install
+`@nestjs/microservices`, with the devDependencies and the lockfile left on
+11.x until 2026-12-24. The default install tests 12, and the `nestjs-compat` CI
+matrix tests 11, so neither end is assumed: each leg installs one 11.x on top of the lockfile (`npm install
 --no-save --workspaces --include-workspace-root`, because the samples pin
-`@nestjs/*` exactly and a root-only install leaves them a nested 11) and runs
+`@nestjs/*` exactly and a root-only install leaves them a nested 12) and runs
 the unit suite, the package build, and the sample matrix. The `11 floor` leg
 pins `11.0.0` exactly, with the reason written next to the pin in `ci.yml`; the
-`12` leg floats on `^12.0.0`. Before a leg tests anything,
+`11 latest` leg floats on `^11.0.0`. Before a leg tests anything,
 `scripts/check-nestjs-resolution.mjs <spec>` proves the tree is the one it
 claims, because npm makes it easy to run a suite against a tree you did not
 ask for: it requires the *exact* pinned version from inside every workspace (a
-downgrade that silently no-ops leaves the lockfile's 11.x in place, and "still
-11" passes a major check), fails on nested copies even when the version is
+downgrade that silently no-ops leaves the lockfile's version in place), fails on nested copies even when the version is
 right, and checks every peer range in the NestJS ecosystem — every installed
 package at any depth that is `@nestjs/*` or peers on one, this package's own
 published ranges included — against the tree the suite will run on. The same
@@ -499,17 +503,16 @@ PR #58 adds that group to `.github/dependabot.yml` in its own change, and
 every `@nestjs/*` package the repo declares must be listed in it. Even that
 PR is evidence for the peer-widening recipe above, not a replacement for it.
 
-**The default major flips on a trigger, not per PR.** The devDependencies and
-the lockfile move from 11 to 12 when either NestJS 12 exceeds 50% of
-`@nestjs/core`'s weekly downloads or NestJS 11 stops receiving patches,
-whichever comes first. Read the split from
-`https://api.npmjs.org/versions/@nestjs%2Fcore/last-week` (on 2026-09-12: 11 at
-71%, 10 at 19%, 12 at 5%). NestJS has no LTS; the previous major has received
-patches for roughly a year after the next one shipped. Flipping means the `12`
-matrix entry becomes the default install, the `11 floor` leg stays, and the
-standing grouped dependabot PR for the peer set is merged. Until then that PR
-stays open as the signal that the upgrade is one merge away — a green run is
-not a reason to merge it.
+**The default install is on NestJS 12 since 2026-12-24.** The devDependencies
+and the lockfile moved from 11 to 12 together, with the grouped Dependabot
+update for the peer set. The published range did not change: NestJS 11 stays in
+it for as long as NestJS patches 11, and the `nestjs-compat` matrix tests
+`11 floor` and `11 latest` (`^11.0.0`) on every run. On that date 11 had 54% of
+`@nestjs/core`'s weekly downloads and 12 had 30%
+(`https://api.npmjs.org/versions/@nestjs%2Fcore/last-week`), so a red 11 leg
+blocks a release like any other job. The next major follows the same order:
+widen the published range, test the new end in a leg of its own, and move the
+default install later, as a separate decision.
 
 **Dual CommonJS/ESM publishing is a dated non-goal; revisit in 2027.** NestJS
 12 is ESM-only and this package is CommonJS: it loads 12 through Node's
@@ -578,10 +581,10 @@ type declarations are identical to 0.1.4's), and it sits in the
 `nest-kafka-peer` Dependabot group with the other peers. A new major (or, on
 0.x, a new minor, which is breaking there) is adopted the way any peer major is
 (§1): 1.0.0 (2026-12-04) widened the range to `^0.1.0 || ^1.0.0`, the root
-devDependency and sample 08 stay on the latest 0.1.x so the default suites test
-that end, and the `outbox-latest-major` CI job installs `^1.0.0` on top of the
-lockfile, proves the resolution with `check-nestjs-resolution.mjs
-"@nestjs/outbox@^1.0.0"`, and runs the typecheck, the unit suite, the build and
+devDependency and sample 08 are on 1.x so the default suites test that end, and
+the `outbox-previous-major` CI job installs `^0.1.0` on top of the lockfile,
+proves the resolution with `check-nestjs-resolution.mjs
+"@nestjs/outbox@^0.1.0"`, and runs the typecheck, the unit suite, the build and
 sample 08. It is ESM-only, so the entrypoint needs `require(esm)` and
 Node.js `>=22.12`, the NestJS 12 floor; `engines` stays `>=22`.
 

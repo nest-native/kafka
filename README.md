@@ -276,9 +276,9 @@ packages, using `node:test` and `c8`:
 - cognitive complexity enforcement with Biome, threshold `15`
 - package tarball validation and README link validation
 - supply-chain audit for high-severity issues
-- a NestJS compatibility matrix that installs each end of the published peer
-  range on top of the 11.x lockfile (`--no-save`, every workspace) — `11.0.0`
-  pinned exactly, and `^12` — proves the resolved version and every `@nestjs/*`
+- a NestJS compatibility matrix that installs the older end of the published
+  peer range on top of the 12.x lockfile (`--no-save`, every workspace) —
+  `11.0.0` pinned exactly, and the newest `^11` — proves the resolved version and every `@nestjs/*`
   peer range from inside every workspace, and runs the unit suite and the
   sample matrix against it, so both ends of the range are tested claims
 - a real-broker integration job that runs a produce → consume round-trip, a
